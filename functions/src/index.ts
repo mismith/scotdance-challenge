@@ -10,6 +10,7 @@ import { onFlagCreated } from './flags'
 import { isAdminPass, needsEmailVerified, unlinkUid } from './identity'
 import { verifyPass } from './pass'
 import { trustedKeys } from './passKeys'
+import { authorizeMaintenance } from './maintenanceAuth'
 
 const app = initializeApp()
 const db = getFirestore(app)
@@ -84,7 +85,8 @@ function tally(collection: CollectionTally, id: string, value: number) {
   collection[id].$total += value
   collection[id].$count += 1
 }
-exports.syncAggregateStatistics = onRequest((req, res) => {
+exports.syncAggregateStatistics = onRequest(async (req, res) => {
+  if (!await authorizeMaintenance(req, res, getAuth(app))) return
   return db.runTransaction(async (transaction) => {
     const toAggregate = ['challenges', 'groups', 'participants']
     const [entriesSnap, ...toAggregateSnaps] = await Promise.all([

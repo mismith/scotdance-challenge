@@ -40,7 +40,10 @@ npm run test:e2e  # Playwright against fresh emulators
 npm run deploy                       # web app to Firebase Hosting (also runs on push to main)
 firebase deploy --only firestore     # rules + indexes
 firebase deploy --only functions
-curl https://us-central1-scotdance-challenge.cloudfunctions.net/syncAggregateStatistics  # rebuild all stats, e.g. after adding one
+# Rebuild stats using a current Firebase ID token from an admin signed in to Challenge.
+# ID_TOKEN is a secret: do not commit or log it. Google Cloud OAuth tokens are not Firebase ID tokens.
+curl --request POST --header "Authorization: Bearer $ID_TOKEN" \
+  https://us-central1-scotdance-challenge.cloudfunctions.net/syncAggregateStatistics
 ```
 
 Function secrets, set once each with `firebase functions:secrets:set <NAME>`:
