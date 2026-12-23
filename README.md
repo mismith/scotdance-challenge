@@ -38,6 +38,7 @@ npm run test:e2e  # Playwright against fresh emulators
 
 ```sh
 npm run deploy                       # web app to Firebase Hosting (also runs on push to main)
+# Pushing main deploys all of this. By hand:
 firebase deploy --only firestore     # rules + indexes
 firebase deploy --only functions
 # Rebuild stats using a current Firebase ID token from an admin signed in to Challenge.

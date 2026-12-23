@@ -19,8 +19,11 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm ci && npm run build
+      - run: npm ci
+        working-directory: functions
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: projects/925970077234/locations/global/workloadIdentityPools/github/providers/github
           service_account: github-deploy@scotdance-challenge.iam.gserviceaccount.com
-      - run: npx -y firebase-tools@15.36.0 deploy --only hosting --project scotdance-challenge --non-interactive
+      # Firebase skips the functions that haven't changed; deleting one is refused here, so do that by hand
+      - run: npx -y firebase-tools@15.36.0 deploy --only functions,firestore,hosting --project scotdance-challenge --non-interactive
