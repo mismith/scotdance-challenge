@@ -8,6 +8,10 @@ on:
       - main
 jobs:
   build_and_deploy:
+    # Signs in to Google as this workflow, with no stored key: only main may
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,9 +19,8 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm ci && npm run build
-      - uses: FirebaseExtended/action-hosting-deploy@v0
+      - uses: google-github-actions/auth@v3
         with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SCOTDANCE_CHALLENGE }}
-          channelId: live
-          projectId: scotdance-challenge
+          workload_identity_provider: projects/925970077234/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-deploy@scotdance-challenge.iam.gserviceaccount.com
+      - run: npx -y firebase-tools@15.36.0 deploy --only hosting --project scotdance-challenge --non-interactive
