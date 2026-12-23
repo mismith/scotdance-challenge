@@ -29,7 +29,7 @@
     "@vueuse/core": "^15.0.0",
     "countries-list": "^3.4.1",
     "date-fns": "^4.4.0",
-    "firebase": "^13.1.0",
+    "firebase": "^13.5.1",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^4.1.0",
     "reka-ui": "^2.11.0",
