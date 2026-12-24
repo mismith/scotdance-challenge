@@ -16,7 +16,6 @@
     "obscenity": "^0.4.6"
   },
   "devDependencies": {
-    "firebase-tools": "^15.34.2",
     "typescript": "~7.0.2"
   },
   "private": true
