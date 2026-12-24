@@ -1,4 +1,18 @@
+import type { Page } from '@playwright/test'
 import { addChallenge, addEntry, expect, test, unique } from './helpers'
+
+/** From here, note anything shown that shouldn't be: the empty state, or the first challenge's dancer */
+async function watchForWrong(page: Page) {
+  await page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { seen: string[] }).seen = [])
+    new MutationObserver(() => {
+      if (document.body.innerText.includes('no entries yet')) seen.push('empty')
+      const items = [...document.querySelectorAll('.StatsDancer, .ActivityItem')]
+      if (items.some((item) => item.textContent?.includes('Ada'))) seen.push('Ada')
+    }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  })
+}
+const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: string[] }).seen)
 
 test('another challenge loads behind a skeleton, never empty or the last one', async ({
   page,
@@ -20,15 +34,7 @@ test('another challenge loads behind a skeleton, never empty or the last one', a
   const more = page.getByRole('button', { name: /more challenges?$/ })
   if (await more.isVisible()) await more.click()
 
-  // from here, note anything shown that shouldn't be: the empty state, or the first one's dancer
-  await page.evaluate(() => {
-    const seen: string[] = ((window as unknown as { seen: string[] }).seen = [])
-    new MutationObserver(() => {
-      if (document.body.innerText.includes('no entries yet')) seen.push('empty')
-      const items = [...document.querySelectorAll('.StatsDancer, .ActivityItem')]
-      if (items.some((item) => item.textContent?.includes('Ada'))) seen.push('Ada')
-    }).observe(document.body, { subtree: true, childList: true, characterData: true })
-  })
+  await watchForWrong(page)
   // and Firestore's answers take a second
   await page.route(/google\.firestore\.v1\.Firestore/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1000))
@@ -45,7 +51,7 @@ test('another challenge loads behind a skeleton, never empty or the last one', a
   await page.getByRole('link', { name: 'Activity' }).click()
   await expect(page.locator('.ActivityItem')).toContainText('Bea', { timeout: 15_000 })
 
-  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([])
+  expect(await seen(page)).toEqual([])
 })
 
 test('a connection that died in the background comes back by itself', async ({ page, browser }) => {
@@ -64,6 +70,7 @@ test('a connection that died in the background comes back by itself', async ({ p
   const more = page.getByRole('button', { name: /more challenges?$/ })
   if (await more.isVisible()) await more.click()
 
+  await watchForWrong(page)
   // like iOS waking an app: whatever Firestore sends for a moment goes nowhere, and never answers
   let isDead = true
   await page.route(/google\.firestore\.v1\.Firestore\/Listen/, async (route) => {
@@ -78,4 +85,6 @@ test('a connection that died in the background comes back by itself', async ({ p
     .click()
   await page.getByRole('link', { name: 'Stats' }).click()
   await expect(page.locator('.StatsDancer')).toContainText('Bea', { timeout: 15_000 })
+  // starting the fresh connection doesn't read as an empty challenge
+  expect(await seen(page)).toEqual([])
 })

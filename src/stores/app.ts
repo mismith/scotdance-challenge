@@ -142,7 +142,11 @@ export const useAppStore = defineStore('app', () => {
     return new Promise<void>((resolve, reject) => {
       unsubscribes[key] = onSnapshot(
         q,
+        // told when the server confirms there's nothing, too
+        { includeMetadataChanges: true },
         (snapshot) => {
+          // cut off (or restarting the connection), Firestore says "none" before the server has answered
+          if (key !== 'challenges' && snapshot.empty && snapshot.metadata.fromCache) return
           raw[key].value = snapshot.docs.map((d) => ({ ...d.data(), id: d.id })) as never
           resolve()
         },

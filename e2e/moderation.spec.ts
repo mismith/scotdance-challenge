@@ -76,7 +76,8 @@ test('an admin sees private challenges, flags and who logged what', async ({ pag
 
   await page.getByRole('link', { name: 'Activity' }).click()
   const entry = page.locator('.ActivityItem').filter({ hasText: 'Ada' })
-  await expect(entry).toContainText('logged by Anonymous')
+  // names come from a function, slow to start the first time
+  await expect(entry).toContainText('logged by Anonymous', { timeout: 15_000 })
   await expect(entry).toContainText('Ada meant 30')
   await entry.getByRole('button', { name: 'Dismiss' }).click()
   await expect(entry).not.toContainText('Ada meant 30')
