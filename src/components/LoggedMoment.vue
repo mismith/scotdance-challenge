@@ -222,8 +222,9 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
           </span>
         </span>
 
+        <!-- sits above the undo button (NewEntryView) -->
         <span
-          class="anim-fade absolute inset-x-0 bottom-[max(34px,env(safe-area-inset-bottom))] text-center text-[14px] font-extrabold text-white/90 italic"
+          class="anim-fade absolute inset-x-0 bottom-[calc(max(26px,env(safe-area-inset-bottom))+58px)] text-center text-[14px] font-extrabold text-white/90 italic"
           style="--delay: 1100ms"
         >
           tap anywhere to keep going

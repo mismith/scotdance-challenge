@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { format, formatDistanceStrict } from 'date-fns'
-import { ArrowRight, RotateCcw } from 'lucide-vue-next'
+import { ArrowRight, RotateCcw, Undo2 } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppStore } from '@/stores/app'
 import AddCompliment from '@/components/AddCompliment.vue'
@@ -183,11 +183,26 @@ async function addParticipant(name: string) {
   }
 }
 
-// undo only makes sense here, so its toast goes when you leave
-let undoAction: { label: string; run: () => unknown } | null = null
-onBeforeUnmount(() => {
-  if (undoAction && store.toastAction === undoAction) store.notify(null)
+// the entry just logged can be taken back: through its celebration and for a few seconds after,
+// or until the next one is started. Not at once, so a second tap on the log button can't land on it
+const UNDO_AFTER = 900
+const UNDO_FOR = 4000
+const undo = ref<{ id: string; value: number; name: string } | null>(null)
+let undoShow: ReturnType<typeof setTimeout> | undefined
+let undoHide: ReturnType<typeof setTimeout> | undefined
+function clearUndo() {
+  clearTimeout(undoShow)
+  clearTimeout(undoHide)
+  undo.value = null
+}
+onBeforeUnmount(clearUndo)
+watch(logged, (moment) => {
+  if (!moment) undoHide = setTimeout(clearUndo, UNDO_FOR)
 })
+watch(value, () => {
+  if (hasAmount.value) clearUndo()
+})
+watch(participantId, clearUndo)
 async function handleAddEntry() {
   if (isAddEntryLoading.value) return // don't allow dupes
   if (!isValid.value || !isActive.value) return // don't allow submissions to inactive challenges
@@ -196,6 +211,8 @@ async function handleAddEntry() {
     return
   }
 
+  // the celebration takes the whole screen, so the on-screen keyboard steps aside
+  amountEl.value?.blur()
   try {
     isAddEntryLoading.value = true
     const entryValue = amount.value
@@ -221,8 +238,8 @@ async function handleAddEntry() {
     history.value = [{ value: entryValue, date: new Date() }, ...history.value]
     value.value = null
     checkedAmount = null
-    undoAction = { label: 'undo', run: () => undoEntry(id, entryValue) }
-    store.notify(`logged ${entryValue.toLocaleString()} for ${name}`, undoAction)
+    clearUndo()
+    undoShow = setTimeout(() => (undo.value = { id, value: entryValue, name }), UNDO_AFTER)
   } catch (error) {
     // the amount and picks stay put, so another tap tries again
     store.notifyFailed(error)
@@ -232,12 +249,15 @@ async function handleAddEntry() {
 }
 
 /** Take back the entry just logged, and put its amount back to fix */
-async function undoEntry(id: string, entryValue: number) {
+async function undoEntry() {
+  const entry = undo.value
+  if (!entry) return
+  clearUndo()
   try {
     logged.value = null
-    await store.deleteEntry(id)
+    await store.deleteEntry(entry.id)
     history.value = history.value.slice(1)
-    value.value = entryValue
+    value.value = entry.value
     amountEl.value?.focus()
   } catch (error) {
     store.notifyFailed(error)
@@ -427,6 +447,19 @@ async function undoEntry(id: string, entryValue: number) {
 
   <AddCompliment class="mt-auto flex justify-center pt-8 pb-[26px]" />
   <LoggedMoment v-model="logged" />
+  <!-- one spot for both screens: over the celebration, then over the heart once it has gone -->
+  <Transition name="pop">
+    <button
+      v-if="undo"
+      type="button"
+      class="btn btn-sm on-color fixed bottom-[max(26px,env(safe-area-inset-bottom))] left-1/2 z-[66] -translate-x-1/2 gap-1.5 bg-ink text-white shadow-[var(--shadow-float)]"
+      :aria-label="`Undo ${undo.value.toLocaleString()} for ${undo.name}`"
+      @click="undoEntry()"
+    >
+      <Undo2 :size="17" :stroke-width="2.8" aria-hidden="true" />
+      undo
+    </button>
+  </Transition>
 
   <AppDialog
     v-model="isCheckingAmount"

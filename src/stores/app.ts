@@ -361,12 +361,10 @@ export const useAppStore = defineStore('app', () => {
     ),
   )
 
-  // one short message at a time, e.g. after signing in, maybe with a button (e.g. undo)
+  // one short message at a time, e.g. after signing in
   const toast = ref<string | null>(null)
-  const toastAction = shallowRef<{ label: string; run: () => unknown } | null>(null)
-  function notify(message: string | null, action: typeof toastAction.value = null) {
+  function notify(message: string | null) {
     toast.value = message
-    toastAction.value = action
   }
   /** Tell the person a write didn't go through, kindly, so they can try again */
   function notifyFailed(error: unknown) {
@@ -594,7 +592,6 @@ export const useAppStore = defineStore('app', () => {
     currentChallenge,
     myChallenges,
     toast,
-    toastAction,
     notify,
     notifyFailed,
     label,

@@ -11,6 +11,17 @@ test('undoes the entry you just added', async ({ page }) => {
   await expect(page.getByText('No entries yet')).toBeVisible()
 })
 
+test('undo goes once the next entry is started', async ({ page }) => {
+  await addChallenge(page, unique('Undo'))
+  await addEntry(page, 'Red Team', 'Ada', 12)
+
+  // the celebration has been tapped away: undo waits on the form
+  const undo = page.getByRole('button', { name: 'Undo 12 for Ada' })
+  await expect(undo).toBeVisible()
+  await page.getByLabel('Amount').fill('3')
+  await expect(undo).toBeHidden()
+})
+
 test('checks an unusually big amount', async ({ page }) => {
   await addChallenge(page, unique('Typo'))
   await addEntry(page, 'Red Team', 'Ada', 3)
