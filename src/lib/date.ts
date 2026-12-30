@@ -8,7 +8,17 @@ import {
   subDays,
   subWeeks,
 } from 'date-fns'
+import { computed, ref } from 'vue'
 import type { Challenge } from '@/lib/firebase'
+
+/** The time now, kept up to date (a page can be left open for days) */
+export const now = ref(new Date())
+const tick = () => (now.value = new Date())
+setInterval(tick, 60_000)
+document.addEventListener('visibilitychange', tick)
+
+/** Midnight this morning, where the reader is: changes once a day */
+export const today = computed(() => startOfDay(now.value).getTime())
 
 type Dates = Pick<Challenge, 'startAt' | 'endAt' | 'hasFinalCountdown' | '$lastEntryAt'>
 
@@ -31,27 +41,28 @@ export function isChallengeActive(challenge?: Dates | null) {
   const startDate = getChallengeStartDate(challenge)
   const endDate = getChallengeEndDate(challenge)
   return (
-    (startDate ? isBefore(startDate, new Date()) : true) &&
-    (endDate ? isAfter(endDate, new Date()) : true)
+    (startDate ? !isAfter(startDate, today.value) : true) &&
+    (endDate ? isAfter(endDate, today.value) : true)
   )
 }
 
 export function isChallengeUpcoming(challenge?: Dates | null) {
   const startDate = getChallengeStartDate(challenge)
-  return startDate ? isAfter(startDate, new Date()) : false
+  return startDate ? isAfter(startDate, today.value) : false
 }
 
 export function isChallengeRecentlyEnded(challenge?: Dates | null) {
   const endDate = getChallengeEndDate(challenge)
-  const now = new Date()
-  return endDate ? isBefore(endDate, now) && isAfter(endDate, subWeeks(now, 2)) : false
+  return endDate
+    ? isBefore(endDate, today.value) && isAfter(endDate, subWeeks(today.value, 2))
+    : false
 }
 
 export function isChallengeInFinalCountdown(challenge?: Dates | null) {
   if (!challenge?.hasFinalCountdown) return false
   const endDate = getChallengeEndDate(challenge)
   if (!endDate) return false
-  return isChallengeActive(challenge) && isBefore(endDate, addDays(new Date(), 7))
+  return isChallengeActive(challenge) && isBefore(endDate, addDays(today.value, 7))
 }
 
 // an open-ended challenge with no new entries for this long stops showing as live

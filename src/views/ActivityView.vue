@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useElementVisibility } from '@vueuse/core'
-import { format, isToday, isYesterday, subDays } from 'date-fns'
+import { format, isSameDay, subDays } from 'date-fns'
 import { Flag, Flame, LoaderCircle, Moon, Pencil, Sun, Trash2 } from 'lucide-vue-next'
 import {
   DropdownMenuContent,
@@ -15,6 +15,7 @@ import { useAppStore } from '@/stores/app'
 import AppDialog from '@/components/AppDialog.vue'
 import AsyncButton from '@/components/AsyncButton.vue'
 import TapAway from '@/components/TapAway.vue'
+import { today } from '@/lib/date'
 import { timeTag } from '@/lib/eggs'
 import { type Entry, findById } from '@/lib/firebase'
 import { animate, easing, stagger } from '@/lib/motion'
@@ -73,8 +74,8 @@ const days = computed(() => {
   return result
 })
 const formatDay = (date: Date) => {
-  if (isToday(date)) return 'today'
-  if (isYesterday(date)) return 'yesterday'
+  if (isSameDay(date, today.value)) return 'today'
+  if (isSameDay(date, subDays(today.value, 1))) return 'yesterday'
   const sameYear = date.getFullYear() === new Date().getFullYear()
   return format(date, sameYear ? 'EEE d MMM' : 'EEE d MMM yyyy').toLowerCase()
 }

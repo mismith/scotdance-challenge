@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { StorageSerializers, useLocalStorage } from '@vueuse/core'
+import { format } from 'date-fns'
 import { ArrowUpRight, Award, ChevronDown, Download, ListFilter, Search } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { type GroupItem, type ParticipantItem, useAppStore } from '@/stores/app'
@@ -162,7 +163,8 @@ async function exportEntries() {
     downloadCsv(fileName('entries'), [
       ['Date', label('Participant'), label('Group'), label('Amount')],
       ...entries.map((entry) => [
-        entry.createdAt?.toDate().toISOString(),
+        // where the organiser is, in a form spreadsheets read as a date
+        entry.createdAt && format(entry.createdAt.toDate(), 'yyyy-MM-dd HH:mm:ss'),
         findById(store.participants, entry.participantId)?.name,
         findById(store.groups, entry.groupId)?.name,
         entry.value,

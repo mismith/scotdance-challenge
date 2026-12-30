@@ -10,7 +10,7 @@ import AsyncButton from '@/components/AsyncButton.vue'
 import EditGroup, { type NewGroup, groupColors } from '@/components/EditGroup.vue'
 import LoggedMoment from '@/components/LoggedMoment.vue'
 import ParticipantGoal from '@/components/ParticipantGoal.vue'
-import { getChallengeStartDate } from '@/lib/date'
+import { getChallengeStartDate, now } from '@/lib/date'
 import { type Moment, buildMoment } from '@/lib/eggs'
 import { animate, burst, easing, stagger } from '@/lib/motion'
 import { isUnusual } from '@/lib/progress'
@@ -63,7 +63,7 @@ const unit = computed(() => store.label('Amount').toLowerCase())
 const startDate = computed(() => getChallengeStartDate(challenge.value))
 const startsIn = computed(() =>
   startDate.value
-    ? formatDistanceStrict(startDate.value, new Date(), { roundingMethod: 'floor' })
+    ? formatDistanceStrict(startDate.value, now.value, { roundingMethod: 'floor' })
     : null,
 )
 const dancers = computed(() => challenge.value?.$dancers ?? 0)

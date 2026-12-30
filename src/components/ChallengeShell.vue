@@ -9,7 +9,7 @@ import { useAppStore } from '@/stores/app'
 import AnimatedNumber from '@/components/AnimatedNumber.vue'
 import AppBar from '@/components/AppBar.vue'
 import Ribbons from '@/components/Ribbons.vue'
-import { getChallengeEndDate, getChallengeStartDate } from '@/lib/date'
+import { getChallengeEndDate, getChallengeStartDate, now } from '@/lib/date'
 import { prefersReducedMotion } from '@/lib/motion'
 import { pluralize } from '@/lib/strings'
 
@@ -22,12 +22,12 @@ const startDate = computed(() => getChallengeStartDate(challenge.value))
 const endDate = computed(() => getChallengeEndDate(challenge.value))
 
 const status = computed(() => {
-  const now = new Date()
-  const distance = (date: Date) => formatDistanceStrict(date, now, { roundingMethod: 'floor' })
-  if (startDate.value && isAfter(startDate.value, now))
+  const distance = (date: Date) =>
+    formatDistanceStrict(date, now.value, { roundingMethod: 'floor' })
+  if (startDate.value && isAfter(startDate.value, now.value))
     return { tone: 'soon', text: `starts in ${distance(startDate.value)}` }
   if (endDate.value) {
-    return isAfter(endDate.value, now)
+    return isAfter(endDate.value, now.value)
       ? { tone: 'live', text: `${distance(endDate.value)} left` }
       : { tone: 'ended', text: `ended ${distance(endDate.value)} ago` }
   }
